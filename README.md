@@ -1,4 +1,4 @@
-# Homematic ePaper Manager – Version 0.1.1
+# Homematic ePaper Manager – Version 0.1.2
 
 Erster Testprototyp für IP-Symcon 9.0 und HM-Dis-EP-WM55 mit OpenCCU.
 Das Modul verwendet die bereits vorhandene Homematic-Extended-Instanz; keine separate CCU-Verbindung, keine Änderung an Homematic Extended, keine Heizungssteuerung.
@@ -6,7 +6,7 @@ Das Modul verwendet die bereits vorhandene Homematic-Extended-Instanz; keine sep
 ## Installation über Symcon Module Control
 
 1. Unter **Kerninstanzen → Modules** die Repository-URL `https://github.com/ChrischanByteBard/symcon-homematic-epaper-manager.git` hinzufügen.
-2. Für den Testbetrieb den Branch **develop** auswählen. Der Stand 0.1.1 ist ein Prototyp, noch keine getestete stabile Veröffentlichung.
+2. Für den Testbetrieb den Branch **develop** auswählen. Der Stand 0.1.2 ist ein Prototyp, noch keine getestete stabile Veröffentlichung.
 3. Anschließend eine Instanz **Homematic ePaper Manager** anlegen und die Homematic-Extended-Instanz des Displays (Kanal 3) zuordnen. Die automatische Aktualisierung bleibt beim ersten Test deaktiviert.
 
 ## Alternative: lokale Installation
@@ -55,6 +55,7 @@ Texte werden auf zwölf Zeichen gekürzt; Kürzung wird in der Textvorschau mark
 
 - Übernehmen der Konfiguration sendet nicht automatisch einen Funkbefehl.
 - Automatik standardmäßig deaktiviert. Aktivierung erzeugt frühestens beim nächsten 30-s-Prüfzyklus einen Auftrag, wenn ein relevanter Inhalt anders ist und das Mindestintervall (Standard 30 min) abgelaufen ist.
+- Nach einem physischen Tastendruck wird standardmäßig fünf Sekunden gewartet (einstellbar 0–30 Sekunden). Jeder weitere Tastendruck startet diese Wartezeit erneut. Die gewählte Seite wird sofort intern geändert; die Funkübertragung erfolgt erst nach Ablauf der Wartezeit und der normalen Sendesperre.
 - Zwischen allen Sendeversuchen gilt eine Sperre (mindestens fünf Sekunden, einstellbar). Schnelle Seitenwechsel werden auf den zuletzt gewünschten Auftrag zusammengefasst; kein blockierendes Warten im Taster-Handler.
 - Identische Anzeigeinhalte werden nicht erneut gesendet, außer bei ausdrücklich erzwungener Übertragung. Die Tasteraktion „Aktualisieren“ verwendet immer die aktuellen Werte, sendet aber nur bei verändertem sichtbarem Inhalt.
 - Die Zähler „Sendeversuche“ und „Von CCU angenommen“ unterscheiden Aufträge und Annahmen. Die Annahme durch die CCU ist keine Quittierung des physischen Displayinhalts.
@@ -101,5 +102,6 @@ Die Sendefunktionen melden zunächst nur, dass der Auftrag vorgemerkt ist. Das E
 
 ## Änderungsverlauf
 
+- 0.1.2: Konfigurierbare Wartezeit nach physischem Tastendruck, um Übertragungsfehler direkt nach Tastentelegrammen zu reduzieren. Test am Zielgerät erforderlich.
 - 0.1.1: ePaper-Instanz anhand der Modul-GUID identifizieren (statt des Modulnamens). Auswahl auf passende Instanzen beschränkt; Funktionsaufruf erst bei der Übertragung prüfen.
 - 0.1.0: Erster Prototyp.

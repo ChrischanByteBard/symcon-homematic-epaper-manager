@@ -2,7 +2,7 @@
   "elements": [
     {
       "type": "Label",
-      "caption": "Version 0.1.1 – Testbetrieb. Nach Änderungen übernehmen. Keine reale Wärmepumpensteuerung."
+      "caption": "Version 0.1.2 – Testbetrieb. Nach Änderungen übernehmen. Keine reale Wärmepumpensteuerung."
     },
     {
       "type": "SelectInstance",
@@ -194,6 +194,17 @@
         {
           "type": "Label",
           "caption": "Kurzer Tastendruck: PRESS_SHORT. Langer Tastendruck: PRESS_LONG_RELEASE (einmal beim Loslassen)."
+        },
+        {
+          "type": "NumberSpinner",
+          "name": "ButtonDelaySeconds",
+          "caption": "Wartezeit nach physischem Tastendruck (Sekunden)",
+          "minimum": 0,
+          "maximum": 30
+        },
+        {
+          "type": "Label",
+          "caption": "Standard: 5 Sekunden. Verhindert eine zu frühe Übertragung nach einem Tastentelegramm. Weitere Tastendrücke starten die Wartezeit erneut."
         },
         {
           "type": "SelectVariable",

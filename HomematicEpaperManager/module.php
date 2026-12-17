@@ -13,6 +13,7 @@ class HomematicEpaperManager extends IPSModule
         $this->RegisterPropertyBoolean('AutoEnabled', false);
         $this->RegisterPropertyInteger('AutoMinutes', 30);
         $this->RegisterPropertyInteger('GapSeconds', 5);
+        $this->RegisterPropertyInteger('ButtonDelaySeconds', 5);
         $this->RegisterPropertyString('Lines', json_encode($this->DefaultLines()));
         $defaults = ['TopShort' => 'refresh', 'BottomShort' => 'next', 'TopLong' => 'home', 'BottomLong' => 'previous'];
         foreach (self::BUTTONS as $key) {
@@ -23,6 +24,7 @@ class HomematicEpaperManager extends IPSModule
         $this->RegisterAttributeString('ButtonSubscriptions', '[]');
         $this->RegisterAttributeString('LastSnapshot', '');
         $this->RegisterAttributeInteger('LastAttempt', 0);
+        $this->RegisterAttributeFloat('ButtonQuietUntil', 0.0);
         $this->RegisterAttributeBoolean('Pending', false);
         $this->RegisterAttributeBoolean('ForcePending', false);
         $this->RegisterAttributeBoolean('AutoPending', false);
@@ -125,11 +127,8 @@ class HomematicEpaperManager extends IPSModule
         }
         $action = $buttons[$SenderID] ?? 'none';
         $this->SendDebug('Taster', $SenderID . ': ' . $action, 0);
-        switch ($action) {
-            case 'refresh': $this->Refresh(false); break;
-            case 'next': $this->NextPage(); break;
-            case 'previous': $this->PreviousPage(); break;
-            case 'home': $this->Home(); break;
+        if (in_array($action, ['refresh', 'next', 'previous', 'home'], true)) {
+            $this->RequestDisplay($action, 0, false, true);
         }
     }
 
@@ -205,9 +204,9 @@ class HomematicEpaperManager extends IPSModule
                 $this->Status('Übertragung abgebrochen: Display nicht verfügbar.');
                 return;
             }
-            $remaining = $this->Gap() - (time() - $this->ReadAttributeInteger('LastAttempt'));
-            if ($remaining > 0) {
-                $this->SetTimerInterval('SendPending', $remaining * 1000 + 100);
+            $remainingMs = $this->SendDelayMs();
+            if ($remainingMs > 0) {
+                $this->SetTimerInterval('SendPending', $remainingMs + 100);
                 return;
             }
 
@@ -263,9 +262,9 @@ class HomematicEpaperManager extends IPSModule
         });
     }
 
-    private function RequestDisplay(string $mode, int $page, bool $force): string
+    private function RequestDisplay(string $mode, int $page, bool $force, bool $fromButton = false): string
     {
-        return $this->Locked(function () use ($mode, $page, $force) {
+        return $this->Locked(function () use ($mode, $page, $force, $fromButton) {
             if ($this->GetStatus() !== 102 || !$this->TargetValid()) {
                 return 'Display-Instanz nicht einsatzbereit. Bitte Konfiguration prüfen.';
             }
@@ -282,6 +281,13 @@ class HomematicEpaperManager extends IPSModule
             if (!isset($pages[$page])) {
                 return 'Seite ' . $page . ' ist nicht vorhanden.';
             }
+            if ($fromButton) {
+                // Debounce the physical button and give the CCU/device time to complete its telegram.
+                // Each new press extends this quiet period without blocking the message handler.
+                $delay = max(0, min(30, $this->ReadPropertyInteger('ButtonDelaySeconds')));
+                $this->WriteAttributeFloat('ButtonQuietUntil', microtime(true) + $delay);
+                $this->SendDebug('Taster-Wartezeit', $delay . ' s', 0);
+            }
             $this->SetValue('Page', $page);
             $this->UpdatePreview($pages, $page);
             $this->Queue($force);
@@ -294,9 +300,17 @@ class HomematicEpaperManager extends IPSModule
         $this->WriteAttributeBoolean('Pending', true);
         $this->WriteAttributeBoolean('AutoPending', $automatic);
         $this->WriteAttributeBoolean('ForcePending', $force || $this->ReadAttributeBoolean('ForcePending'));
-        $remaining = $this->Gap() - (time() - $this->ReadAttributeInteger('LastAttempt'));
-        $this->SetTimerInterval('SendPending', max(100, $remaining * 1000 + 100));
-        $this->Status('Seite ' . $this->GetValue('Page') . ' vorgemerkt.');
+        $remainingMs = $this->SendDelayMs();
+        $this->SetTimerInterval('SendPending', max(100, $remainingMs + 100));
+        $this->Status('Seite ' . $this->GetValue('Page') . ' vorgemerkt' .
+            ($remainingMs > 0 ? ' (Wartezeit ' . round($remainingMs / 1000, 1) . ' s).' : '.'));
+    }
+
+    private function SendDelayMs(): int
+    {
+        $gapRemaining = max(0, $this->Gap() - (time() - $this->ReadAttributeInteger('LastAttempt')));
+        $buttonRemaining = max(0.0, $this->ReadAttributeFloat('ButtonQuietUntil') - microtime(true));
+        return (int) ceil(max($gapRemaining, $buttonRemaining) * 1000);
     }
 
     private function Gap(): int
