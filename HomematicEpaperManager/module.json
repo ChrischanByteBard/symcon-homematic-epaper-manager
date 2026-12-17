@@ -1,0 +1,11 @@
+{
+  "id": "{F0CC3C3B-308E-4E93-90A0-C6D5D1797E79}",
+  "name": "Homematic ePaper Manager",
+  "type": 3,
+  "vendor": "Homematic ePaper Manager",
+  "aliases": [],
+  "parentRequirements": [],
+  "childRequirements": [],
+  "implemented": [],
+  "prefix": "HEPM"
+}

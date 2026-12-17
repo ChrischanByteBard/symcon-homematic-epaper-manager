@@ -1,0 +1,12 @@
+{
+  "id": "{97EA4743-06CA-4B39-8D0B-78B8F5FD7A60}",
+  "author": "Homematic ePaper Manager Projekt",
+  "name": "Homematic ePaper Manager",
+  "url": "https://github.com/ChrischanByteBard/symcon-homematic-epaper-manager",
+  "compatibility": {
+    "version": "9.0"
+  },
+  "version": "0.1.0",
+  "build": 1,
+  "date": 1797465600
+}

@@ -1,0 +1,408 @@
+{
+  "elements": [
+    {
+      "type": "Label",
+      "caption": "Version 0.1.0 – Testbetrieb. Nach Änderungen übernehmen. Keine reale Wärmepumpensteuerung."
+    },
+    {
+      "type": "SelectInstance",
+      "name": "DisplayID",
+      "caption": "Homematic Extended: Dis-EP-WM55 (Kanal 3)"
+    },
+    {
+      "type": "CheckBox",
+      "name": "ExplicitClear",
+      "caption": "Firmware ab 1.1: leere Zeilen explizit löschen (XXX)"
+    },
+    {
+      "type": "ExpansionPanel",
+      "caption": "Anzeigeseiten und Zeilen",
+      "items": [
+        {
+          "type": "Label",
+          "caption": "Pro Seite bis zu drei Zeilen (1–3). Seite/Zeile muss eindeutig sein. Ohne Variable wird nur Text angezeigt. Text steht vor dem Wert; auf Wunsch Leerzeichen in Text/Einheit verwenden."
+        },
+        {
+          "type": "List",
+          "name": "Lines",
+          "caption": "Anzeigekonfiguration",
+          "rowCount": 7,
+          "add": true,
+          "delete": true,
+          "columns": [
+            {
+              "name": "Page",
+              "caption": "Seite",
+              "width": "60px",
+              "add": 1,
+              "edit": {
+                "type": "NumberSpinner",
+                "minimum": 1,
+                "maximum": 20,
+                "digits": 0
+              }
+            },
+            {
+              "name": "Line",
+              "caption": "Zeile",
+              "width": "60px",
+              "add": 1,
+              "edit": {
+                "type": "NumberSpinner",
+                "minimum": 1,
+                "maximum": 3,
+                "digits": 0
+              }
+            },
+            {
+              "name": "Text",
+              "caption": "Text / Präfix",
+              "width": "140px",
+              "add": "",
+              "edit": {
+                "type": "ValidationTextBox"
+              }
+            },
+            {
+              "name": "VariableID",
+              "caption": "Variable",
+              "width": "170px",
+              "add": 0,
+              "edit": {
+                "type": "SelectVariable"
+              }
+            },
+            {
+              "name": "Format",
+              "caption": "Format",
+              "width": "110px",
+              "add": "raw",
+              "edit": {
+                "type": "Select",
+                "options": [
+                  {
+                    "caption": "Rohwert",
+                    "value": "raw"
+                  },
+                  {
+                    "caption": "Variablenprofil",
+                    "value": "profile"
+                  },
+                  {
+                    "caption": "0 Nachkommastellen",
+                    "value": "0"
+                  },
+                  {
+                    "caption": "1 Nachkommastelle",
+                    "value": "1"
+                  },
+                  {
+                    "caption": "2 Nachkommastellen",
+                    "value": "2"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Suffix",
+              "caption": "Einheit / Suffix",
+              "width": "90px",
+              "add": "",
+              "edit": {
+                "type": "ValidationTextBox"
+              }
+            },
+            {
+              "name": "Icon",
+              "caption": "Symbol",
+              "width": "105px",
+              "add": 0,
+              "edit": {
+                "type": "Select",
+                "options": [
+                  {
+                    "caption": "Keins",
+                    "value": 0
+                  },
+                  {
+                    "caption": "Lampe aus",
+                    "value": 1
+                  },
+                  {
+                    "caption": "Lampe an",
+                    "value": 2
+                  },
+                  {
+                    "caption": "Offen",
+                    "value": 3
+                  },
+                  {
+                    "caption": "Geschlossen",
+                    "value": 4
+                  },
+                  {
+                    "caption": "Fehler",
+                    "value": 5
+                  },
+                  {
+                    "caption": "OK",
+                    "value": 6
+                  },
+                  {
+                    "caption": "Info",
+                    "value": 7
+                  },
+                  {
+                    "caption": "Nachricht",
+                    "value": 8
+                  },
+                  {
+                    "caption": "Service",
+                    "value": 9
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Delta",
+              "caption": "Mindeständerung",
+              "width": "115px",
+              "add": 0,
+              "edit": {
+                "type": "NumberSpinner",
+                "minimum": 0,
+                "maximum": 100000,
+                "digits": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "Label",
+          "caption": "Maximal 12 Zeichen pro Zeile. Mindeständerung gilt für numerische Variablen nur bei automatischer Aktualisierung."
+        }
+      ],
+      "expanded": true
+    },
+    {
+      "type": "ExpansionPanel",
+      "caption": "Tasterbelegung",
+      "items": [
+        {
+          "type": "Label",
+          "caption": "Kurzer Tastendruck: PRESS_SHORT. Langer Tastendruck: PRESS_LONG_RELEASE (einmal beim Loslassen)."
+        },
+        {
+          "type": "SelectVariable",
+          "name": "TopShortID",
+          "caption": "Oben kurz – Ereignisvariable"
+        },
+        {
+          "type": "Select",
+          "name": "TopShortAction",
+          "caption": "Oben kurz – Funktion",
+          "options": [
+            {
+              "caption": "Keine Aktion",
+              "value": "none"
+            },
+            {
+              "caption": "Aktualisieren",
+              "value": "refresh"
+            },
+            {
+              "caption": "Nächste Seite",
+              "value": "next"
+            },
+            {
+              "caption": "Vorherige Seite",
+              "value": "previous"
+            },
+            {
+              "caption": "Startseite",
+              "value": "home"
+            }
+          ]
+        },
+        {
+          "type": "SelectVariable",
+          "name": "BottomShortID",
+          "caption": "Unten kurz – Ereignisvariable"
+        },
+        {
+          "type": "Select",
+          "name": "BottomShortAction",
+          "caption": "Unten kurz – Funktion",
+          "options": [
+            {
+              "caption": "Keine Aktion",
+              "value": "none"
+            },
+            {
+              "caption": "Aktualisieren",
+              "value": "refresh"
+            },
+            {
+              "caption": "Nächste Seite",
+              "value": "next"
+            },
+            {
+              "caption": "Vorherige Seite",
+              "value": "previous"
+            },
+            {
+              "caption": "Startseite",
+              "value": "home"
+            }
+          ]
+        },
+        {
+          "type": "SelectVariable",
+          "name": "TopLongID",
+          "caption": "Oben lang – Ereignisvariable"
+        },
+        {
+          "type": "Select",
+          "name": "TopLongAction",
+          "caption": "Oben lang – Funktion",
+          "options": [
+            {
+              "caption": "Keine Aktion",
+              "value": "none"
+            },
+            {
+              "caption": "Aktualisieren",
+              "value": "refresh"
+            },
+            {
+              "caption": "Nächste Seite",
+              "value": "next"
+            },
+            {
+              "caption": "Vorherige Seite",
+              "value": "previous"
+            },
+            {
+              "caption": "Startseite",
+              "value": "home"
+            }
+          ]
+        },
+        {
+          "type": "SelectVariable",
+          "name": "BottomLongID",
+          "caption": "Unten lang – Ereignisvariable"
+        },
+        {
+          "type": "Select",
+          "name": "BottomLongAction",
+          "caption": "Unten lang – Funktion",
+          "options": [
+            {
+              "caption": "Keine Aktion",
+              "value": "none"
+            },
+            {
+              "caption": "Aktualisieren",
+              "value": "refresh"
+            },
+            {
+              "caption": "Nächste Seite",
+              "value": "next"
+            },
+            {
+              "caption": "Vorherige Seite",
+              "value": "previous"
+            },
+            {
+              "caption": "Startseite",
+              "value": "home"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "caption": "Aktualisierung",
+      "items": [
+        {
+          "type": "CheckBox",
+          "name": "AutoEnabled",
+          "caption": "Automatische Aktualisierung aktivieren"
+        },
+        {
+          "type": "NumberSpinner",
+          "name": "AutoMinutes",
+          "caption": "Mindestabstand automatischer Sendeversuche (Minuten)",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        {
+          "type": "NumberSpinner",
+          "name": "GapSeconds",
+          "caption": "Mindestabstand zwischen allen Sendeversuchen (Sekunden)",
+          "minimum": 5,
+          "maximum": 120
+        },
+        {
+          "type": "Label",
+          "caption": "Automatik prüft die gewählte Seite alle 30 Sekunden, sendet aber nur bei relevanten Änderungen und abgelaufenem Mindestabstand. Tasten reagieren unabhängig vom Automatikintervall."
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "type": "Label",
+      "caption": "Test: gespeicherte Konfiguration verwenden. Der Auftrag wird in die Sendewarteschlange gestellt; Ergebnis in den Statusvariablen und im Debug."
+    },
+    {
+      "type": "Button",
+      "caption": "Vorschau der aktuellen Seite",
+      "onClick": "echo HEPM_Preview($id);"
+    },
+    {
+      "type": "Button",
+      "caption": "Aktuelle Seite senden (nur bei Änderung)",
+      "onClick": "echo HEPM_Refresh($id, false);"
+    },
+    {
+      "type": "Button",
+      "caption": "Erneut übertragen (erzwingen)",
+      "onClick": "echo HEPM_Refresh($id, true);"
+    },
+    {
+      "type": "Button",
+      "caption": "Nächste Seite",
+      "onClick": "echo HEPM_NextPage($id);"
+    },
+    {
+      "type": "Button",
+      "caption": "Startseite",
+      "onClick": "echo HEPM_Home($id);"
+    }
+  ],
+  "status": [
+    {
+      "code": 102,
+      "icon": "active",
+      "caption": "Konfiguration gültig"
+    },
+    {
+      "code": 104,
+      "icon": "inactive",
+      "caption": "Display-Instanz nicht ausgewählt"
+    },
+    {
+      "code": 201,
+      "icon": "error",
+      "caption": "Ungültige Display-Instanz / Homematic Extended fehlt"
+    },
+    {
+      "code": 202,
+      "icon": "error",
+      "caption": "Ungültige Anzeigeseiten oder Tasterkonfiguration"
+    }
+  ]
+}
