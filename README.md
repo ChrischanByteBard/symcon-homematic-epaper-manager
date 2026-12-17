@@ -1,4 +1,4 @@
-# Homematic ePaper Manager – Version 0.1.0
+# Homematic ePaper Manager – Version 0.1.1
 
 Erster Testprototyp für IP-Symcon 9.0 und HM-Dis-EP-WM55 mit OpenCCU.
 Das Modul verwendet die bereits vorhandene Homematic-Extended-Instanz; keine separate CCU-Verbindung, keine Änderung an Homematic Extended, keine Heizungssteuerung.
@@ -6,7 +6,7 @@ Das Modul verwendet die bereits vorhandene Homematic-Extended-Instanz; keine sep
 ## Installation über Symcon Module Control
 
 1. Unter **Kerninstanzen → Modules** die Repository-URL `https://github.com/ChrischanByteBard/symcon-homematic-epaper-manager.git` hinzufügen.
-2. Für den Testbetrieb den Branch **develop** auswählen. Der anfängliche Stand 0.1.0 ist ein Prototyp, noch keine getestete stabile Veröffentlichung.
+2. Für den Testbetrieb den Branch **develop** auswählen. Der Stand 0.1.1 ist ein Prototyp, noch keine getestete stabile Veröffentlichung.
 3. Anschließend eine Instanz **Homematic ePaper Manager** anlegen und die Homematic-Extended-Instanz des Displays (Kanal 3) zuordnen. Die automatische Aktualisierung bleibt beim ersten Test deaktiviert.
 
 ## Alternative: lokale Installation
@@ -98,3 +98,8 @@ Die Sendefunktionen melden zunächst nur, dass der Auftrag vorgemerkt ist. Das E
 - Verwendete API: https://github.com/Nall-chan/HomematicExtended/blob/master/ePaperStatusAnzeige/README.md
 - Symcon SDK: https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/
 
+
+## Änderungsverlauf
+
+- 0.1.1: ePaper-Instanz anhand der Modul-GUID identifizieren (statt des Modulnamens). Auswahl auf passende Instanzen beschränkt; Funktionsaufruf erst bei der Übertragung prüfen.
+- 0.1.0: Erster Prototyp.

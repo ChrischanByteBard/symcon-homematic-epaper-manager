@@ -72,7 +72,7 @@ class HomematicEpaperManager extends IPSModule
             }
             if (!$this->TargetValid()) {
                 $this->SetStatus(201);
-                $this->Status('Extended Display-Instanz oder HM_WriteValueDisplay fehlt/ungültig.');
+                $this->Status('Die gewählte Instanz ist keine gültige Homematic-Extended-ePaper-Instanz.');
                 return;
             }
             $this->RegisterReference($target);
@@ -333,11 +333,13 @@ class HomematicEpaperManager extends IPSModule
     private function TargetValid(): bool
     {
         $id = $this->ReadPropertyInteger('DisplayID');
-        if ($id <= 0 || !IPS_InstanceExists($id) || !function_exists('HM_WriteValueDisplay')) {
+        if ($id <= 0 || !IPS_InstanceExists($id)) {
             return false;
         }
+        // Use the stable module GUID, not the name (which varies across versions).
+        // The actual function call is checked at transmission, where errors are caught.
         $instance = IPS_GetInstance($id);
-        return stripos($instance['ModuleInfo']['ModuleName'] ?? '', 'Dis-EP-WM55') !== false;
+        return strcasecmp((string) ($instance['ModuleInfo']['ModuleID'] ?? ''), '{E64ED916-FA6C-45B2-B8E3-EDC3191BC4C0}') === 0;
     }
 
     private function ButtonMap(): array

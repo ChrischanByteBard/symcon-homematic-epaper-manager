@@ -2,12 +2,15 @@
   "elements": [
     {
       "type": "Label",
-      "caption": "Version 0.1.0 – Testbetrieb. Nach Änderungen übernehmen. Keine reale Wärmepumpensteuerung."
+      "caption": "Version 0.1.1 – Testbetrieb. Nach Änderungen übernehmen. Keine reale Wärmepumpensteuerung."
     },
     {
       "type": "SelectInstance",
       "name": "DisplayID",
-      "caption": "Homematic Extended: Dis-EP-WM55 (Kanal 3)"
+      "caption": "Homematic Extended: Dis-EP-WM55 (Kanal 3)",
+      "validModules": [
+        "{E64ED916-FA6C-45B2-B8E3-EDC3191BC4C0}"
+      ]
     },
     {
       "type": "CheckBox",
@@ -397,7 +400,7 @@
     {
       "code": 201,
       "icon": "error",
-      "caption": "Ungültige Display-Instanz / Homematic Extended fehlt"
+      "caption": "Keine gültige Homematic-Extended-ePaper-Instanz"
     },
     {
       "code": 202,
