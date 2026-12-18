@@ -2,7 +2,7 @@
   "elements": [
     {
       "type": "Label",
-      "caption": "Version 0.1.2 – Testbetrieb. Nach Änderungen übernehmen. Keine reale Wärmepumpensteuerung."
+      "caption": "Version 0.1.3 – Testbetrieb. Nach Änderungen übernehmen. Keine reale Wärmepumpensteuerung."
     },
     {
       "type": "SelectInstance",
@@ -362,6 +362,53 @@
         {
           "type": "Label",
           "caption": "Automatik prüft die gewählte Seite alle 30 Sekunden, sendet aber nur bei relevanten Änderungen und abgelaufenem Mindestabstand. Tasten reagieren unabhängig vom Automatikintervall."
+        }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "caption": "Funkschutz (Duty Cycle)",
+      "items": [
+        {
+          "type": "Label",
+          "caption": "Alle Sendeversuche (auch manuelle und fehlgeschlagene) werden begrenzt. Bei einer Sperre wird nur der neueste gewünschte Inhalt vorgemerkt. Die lokale Prüfung sendet keine Funktelegramme."
+        },
+        {
+          "type": "SelectVariable",
+          "name": "DutyCycleID",
+          "caption": "Duty Cycle der zuständigen CCU-Funkschnittstelle (optional, Rohwert 0–100 %)"
+        },
+        {
+          "type": "NumberSpinner",
+          "name": "DutyBlockPercent",
+          "caption": "Sendesperre ab Duty Cycle (%)",
+          "minimum": 2,
+          "maximum": 100
+        },
+        {
+          "type": "NumberSpinner",
+          "name": "DutyResumePercent",
+          "caption": "Wieder freigeben unter Duty Cycle (%)",
+          "minimum": 1,
+          "maximum": 99
+        },
+        {
+          "type": "NumberSpinner",
+          "name": "DutyMaxAgeMinutes",
+          "caption": "Maximales Messwertalter in Minuten (0 = keine Altersprüfung)",
+          "minimum": 0,
+          "maximum": 1440
+        },
+        {
+          "type": "NumberSpinner",
+          "name": "MaxAttemptsPerHour",
+          "caption": "Maximale Sendeversuche je gleitende 60 Minuten",
+          "minimum": 1,
+          "maximum": 120
+        },
+        {
+          "type": "Label",
+          "caption": "Ohne Duty-Cycle-Variable gilt nur das Stundenlimit. Die Quelle muss unabhängig vom Display aktualisiert werden. Die Freigabegrenze muss unter der Sperrgrenze liegen. Konfiguration übernehmen verwirft vorgemerkte Aufträge."
         }
       ]
     }

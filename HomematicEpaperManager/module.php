@@ -14,6 +14,11 @@ class HomematicEpaperManager extends IPSModule
         $this->RegisterPropertyInteger('AutoMinutes', 30);
         $this->RegisterPropertyInteger('GapSeconds', 5);
         $this->RegisterPropertyInteger('ButtonDelaySeconds', 5);
+        $this->RegisterPropertyInteger('DutyCycleID', 0);
+        $this->RegisterPropertyInteger('DutyBlockPercent', 80);
+        $this->RegisterPropertyInteger('DutyResumePercent', 60);
+        $this->RegisterPropertyInteger('DutyMaxAgeMinutes', 0);
+        $this->RegisterPropertyInteger('MaxAttemptsPerHour', 15);
         $this->RegisterPropertyString('Lines', json_encode($this->DefaultLines()));
         $defaults = ['TopShort' => 'refresh', 'BottomShort' => 'next', 'TopLong' => 'home', 'BottomLong' => 'previous'];
         foreach (self::BUTTONS as $key) {
@@ -28,6 +33,8 @@ class HomematicEpaperManager extends IPSModule
         $this->RegisterAttributeBoolean('Pending', false);
         $this->RegisterAttributeBoolean('ForcePending', false);
         $this->RegisterAttributeBoolean('AutoPending', false);
+        $this->RegisterAttributeString('AttemptHistory', '[]');
+        $this->RegisterAttributeBoolean('DutyBlocked', false);
 
         $this->RegisterVariableInteger('Page', 'Gewählte Seite', '', 10);
         $this->RegisterVariableInteger('AcceptedPage', 'Zuletzt angenommene Seite', '', 20);
@@ -36,14 +43,19 @@ class HomematicEpaperManager extends IPSModule
         $this->RegisterVariableInteger('Accepted', 'Von CCU angenommen', '', 50);
         $this->RegisterVariableString('LastStatus', 'Letzter Übertragungsstatus', '', 60);
         $this->RegisterVariableString('Rendered', 'Vorschau der gewählten Seite', '', 70);
+        $this->RegisterVariableInteger('AttemptsLastHour', 'Sendeversuche letzte 60 Minuten', '', 80);
+        $this->RegisterVariableBoolean('GuardBlocked', 'Funkschutz: Sendesperre', '', 90);
+        $this->RegisterVariableString('GuardState', 'Funkschutz: Status', '', 100);
 
         $this->RegisterTimer('AutoCheck', 0, 'HEPM_AutoCheck($_IPS["TARGET"]);');
         $this->RegisterTimer('SendPending', 0, 'HEPM_SendPending($_IPS["TARGET"]);');
+        $this->RegisterTimer('GuardCheck', 0, 'HEPM_GuardCheck($_IPS["TARGET"]);');
     }
 
     public function ApplyChanges()
     {
         parent::ApplyChanges();
+        $this->SetTimerInterval('GuardCheck', 0);
         $this->SetTimerInterval('AutoCheck', 0);
         $this->SetTimerInterval('SendPending', 0);
         $this->WriteAttributeBoolean('Pending', false);
@@ -88,6 +100,10 @@ class HomematicEpaperManager extends IPSModule
                 }
             }
 
+            $dutyID = $this->ReadPropertyInteger('DutyCycleID');
+            if ($dutyID > 0 && IPS_VariableExists($dutyID) && IPS_GetParent($dutyID) !== $this->InstanceID) {
+                $refs[$dutyID] = true;
+            }
             $buttons = $this->ButtonMap();
             foreach ($buttons as $vid => $action) {
                 $refs[$vid] = true;
@@ -100,6 +116,10 @@ class HomematicEpaperManager extends IPSModule
                 $this->RegisterReference($vid);
             }
             $this->SetStatus(102);
+            $this->Locked(function () {
+                $this->EvaluateGuard();
+            });
+            $this->SetTimerInterval('GuardCheck', 30000);
             $this->Status('Bereit. Keine Übertragung durch Konfigurationsänderung.');
             if ($this->ReadPropertyBoolean('AutoEnabled')) {
                 $this->SetTimerInterval('AutoCheck', 30000);
@@ -190,6 +210,17 @@ class HomematicEpaperManager extends IPSModule
         });
     }
 
+    public function GuardCheck(): void
+    {
+        if ($this->GetStatus() !== 102) {
+            return;
+        }
+        // Local diagnostic refresh only; this timer never requests a radio transmission.
+        $this->Locked(function () {
+            $this->EvaluateGuard();
+        });
+    }
+
     public function SendPending(): void
     {
         $this->Locked(function () {
@@ -199,8 +230,7 @@ class HomematicEpaperManager extends IPSModule
                 return;
             }
             if ($this->GetStatus() !== 102 || !$this->TargetValid()) {
-                $this->WriteAttributeBoolean('Pending', false);
-                $this->WriteAttributeBoolean('ForcePending', false);
+                $this->ClearPending();
                 $this->Status('Übertragung abgebrochen: Display nicht verfügbar.');
                 return;
             }
@@ -212,24 +242,42 @@ class HomematicEpaperManager extends IPSModule
 
             $force = $this->ReadAttributeBoolean('ForcePending');
             $automatic = $this->ReadAttributeBoolean('AutoPending');
-            $this->WriteAttributeBoolean('Pending', false);
-            $this->WriteAttributeBoolean('ForcePending', false);
-            $this->WriteAttributeBoolean('AutoPending', false);
+            if ($automatic && !$this->ReadPropertyBoolean('AutoEnabled')) {
+                $this->ClearPending();
+                $this->Status('Automatik deaktiviert. Keine Funkübertragung.');
+                return;
+            }
             $pages = $this->Pages();
             $candidate = $this->Render($pages, $this->SelectedPage($pages));
             $this->SetValue('Rendered', $this->PreviewText($candidate));
             $last = $this->LastSnapshot();
             if (!$force && $this->SamePayload($last, $candidate)) {
+                $this->ClearPending();
                 $this->Status('Inhalt unverändert. Keine Funkübertragung.');
                 return;
             }
 
             if ($automatic && !$force && !$this->RelevantChange($candidate)) {
+                $this->ClearPending();
                 $this->Status('Keine relevante Änderung. Keine Funkübertragung.');
                 return;
             }
 
+            // The very last check before calling the driver applies to every attempt,
+            // even an explicit forced refresh. A blocked request causes no RF call.
+            $guard = $this->EvaluateGuard();
+            if ($guard !== '') {
+                $message = 'Übertragung vorgemerkt – Funkschutz: ' . $guard;
+                if ($this->GetValue('LastStatus') !== $message) {
+                    $this->Status($message);
+                }
+                $this->SetTimerInterval('SendPending', 30000);
+                return;
+            }
+
+            $this->ClearPending();
             $payload = $candidate['payload'];
+            $this->RecordAttempt();
             $this->WriteAttributeInteger('LastAttempt', time());
             $this->SetValue('Attempts', $this->GetValue('Attempts') + 1);
             $this->SendDebug('Senden', json_encode($payload, JSON_UNESCAPED_UNICODE), 0);
@@ -248,6 +296,7 @@ class HomematicEpaperManager extends IPSModule
             } finally {
                 // Gap starts after the call returns, not while it is still running.
                 $this->WriteAttributeInteger('LastAttempt', time());
+                $this->EvaluateGuard();
             }
             if ($ok === true) {
                 $this->WriteAttributeString('LastSnapshot', json_encode($candidate, JSON_UNESCAPED_UNICODE));
@@ -304,6 +353,113 @@ class HomematicEpaperManager extends IPSModule
         $this->SetTimerInterval('SendPending', max(100, $remainingMs + 100));
         $this->Status('Seite ' . $this->GetValue('Page') . ' vorgemerkt' .
             ($remainingMs > 0 ? ' (Wartezeit ' . round($remainingMs / 1000, 1) . ' s).' : '.'));
+    }
+
+    private function ClearPending(): void
+    {
+        $this->WriteAttributeBoolean('Pending', false);
+        $this->WriteAttributeBoolean('ForcePending', false);
+        $this->WriteAttributeBoolean('AutoPending', false);
+    }
+
+    private function RecentAttempts(): array
+    {
+        $stored = $this->ReadAttributeString('AttemptHistory');
+        $history = json_decode($stored, true);
+        $cutoff = time() - 3600;
+        $recent = array_values(array_filter(is_array($history) ? $history : [], static function ($stamp) use ($cutoff) {
+            return is_int($stamp) && $stamp > $cutoff;
+        }));
+        $encoded = json_encode($recent);
+        if ($stored !== $encoded) {
+            $this->WriteAttributeString('AttemptHistory', $encoded);
+        }
+        return $recent;
+    }
+
+    private function RecordAttempt(): void
+    {
+        $recent = $this->RecentAttempts();
+        $recent[] = time();
+        // Persist before the driver call so failed calls and service restarts count.
+        $this->WriteAttributeString('AttemptHistory', json_encode($recent));
+        $this->SetValue('AttemptsLastHour', count($recent));
+    }
+
+    // Returns a reason for blocking, or an empty string when sending is permitted.
+    // Called with the instance semaphore held. Never queries the CCU over radio.
+    private function EvaluateGuard(): string
+    {
+        $attempts = count($this->RecentAttempts());
+        $max = $this->ReadPropertyInteger('MaxAttemptsPerHour');
+        $id = $this->ReadPropertyInteger('DutyCycleID');
+        $block = $this->ReadPropertyInteger('DutyBlockPercent');
+        $resume = $this->ReadPropertyInteger('DutyResumePercent');
+        $maxAge = $this->ReadPropertyInteger('DutyMaxAgeMinutes');
+        $reasons = [];
+        $dutyText = 'Duty Cycle nicht eingebunden';
+        if ($max < 1 || $max > 120) {
+            $reasons[] = 'Ungültiges Stundenlimit';
+        } elseif ($attempts >= $max) {
+            $reasons[] = 'Stundenlimit erreicht';
+        }
+        if ($id === 0) {
+            $this->WriteAttributeBoolean('DutyBlocked', false);
+        } elseif ($resume < 1 || $block > 100 || $resume >= $block || $maxAge < 0 || $maxAge > 1440) {
+            $reasons[] = 'Ungültige Duty-Cycle-Grenzen';
+        } else {
+            // Fail closed on missing, invalid or optionally stale readings.
+            try {
+                if ($id < 0 || !IPS_VariableExists($id) || IPS_GetParent($id) === $this->InstanceID) {
+                    throw new RuntimeException('Variable fehlt oder ist eigene Statusvariable');
+                }
+                $variable = IPS_GetVariable($id);
+                if (!in_array($variable['VariableType'], [1, 2], true)) {
+                    throw new RuntimeException('Integer- oder Float-Variable erforderlich');
+                }
+                $raw = GetValue($id);
+                if ((!is_int($raw) && !is_float($raw)) || !is_finite((float) $raw) || $raw < 0 || $raw > 100) {
+                    throw new RuntimeException('Wert außerhalb 0–100 %');
+                }
+                $updated = (int) ($variable['VariableUpdated'] ?? 0);
+                if ($updated <= 0) {
+                    throw new RuntimeException('Noch kein Messwert empfangen');
+                }
+                if ($maxAge > 0 && time() - $updated > $maxAge * 60) {
+                    throw new RuntimeException('Wert zu alt');
+                }
+                $dutyText = 'Duty Cycle: ' . round($raw, 1) . ' %';
+                $blocked = $this->ReadAttributeBoolean('DutyBlocked');
+                if ($raw >= $block) {
+                    $blocked = true;
+                } elseif ($raw < $resume) {
+                    $blocked = false;
+                }
+                if ($blocked !== $this->ReadAttributeBoolean('DutyBlocked')) {
+                    $this->WriteAttributeBoolean('DutyBlocked', $blocked);
+                }
+                if ($blocked) {
+                    $reasons[] = 'Duty Cycle hoch (Freigabe unter ' . $resume . ' %)';
+                }
+            } catch (Throwable $e) {
+                $dutyText = 'Duty Cycle nicht verfügbar';
+                $reasons[] = 'Messwert ungültig: ' . $e->getMessage();
+            }
+        }
+        $reason = implode('; ', $reasons);
+        $state = ($reason === '' ? 'Freigegeben' : 'Gesperrt: ' . $reason) .
+            ' | ' . $dutyText . ' | ' . $attempts . '/' . $max . ' Versuche (60 min)';
+        if ($this->GetValue('AttemptsLastHour') !== $attempts) {
+            $this->SetValue('AttemptsLastHour', $attempts);
+        }
+        if ($this->GetValue('GuardBlocked') !== ($reason !== '')) {
+            $this->SetValue('GuardBlocked', $reason !== '');
+        }
+        if ($this->GetValue('GuardState') !== $state) {
+            $this->SetValue('GuardState', $state);
+            $this->SendDebug('Funkschutz', $state, 0);
+        }
+        return $reason;
     }
 
     private function SendDelayMs(): int

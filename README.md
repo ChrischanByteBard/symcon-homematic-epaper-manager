@@ -1,4 +1,4 @@
-# Homematic ePaper Manager – Version 0.1.2
+# Homematic ePaper Manager – Version 0.1.3
 
 Erster Testprototyp für IP-Symcon 9.0 und HM-Dis-EP-WM55 mit OpenCCU.
 Das Modul verwendet die bereits vorhandene Homematic-Extended-Instanz; keine separate CCU-Verbindung, keine Änderung an Homematic Extended, keine Heizungssteuerung.
@@ -6,7 +6,7 @@ Das Modul verwendet die bereits vorhandene Homematic-Extended-Instanz; keine sep
 ## Installation über Symcon Module Control
 
 1. Unter **Kerninstanzen → Modules** die Repository-URL `https://github.com/ChrischanByteBard/symcon-homematic-epaper-manager.git` hinzufügen.
-2. Für den Testbetrieb den Branch **develop** auswählen. Der Stand 0.1.2 ist ein Prototyp, noch keine getestete stabile Veröffentlichung.
+2. Für den Testbetrieb den Branch **develop** auswählen. Der Stand 0.1.3 ist ein Prototyp, noch keine getestete stabile Veröffentlichung.
 3. Anschließend eine Instanz **Homematic ePaper Manager** anlegen und die Homematic-Extended-Instanz des Displays (Kanal 3) zuordnen. Die automatische Aktualisierung bleibt beim ersten Test deaktiviert.
 
 ## Alternative: lokale Installation
@@ -17,7 +17,7 @@ Das Modul verwendet die bereits vorhandene Homematic-Extended-Instanz; keine sep
 4. Über „Instanz hinzufügen“ nach **Homematic ePaper Manager** suchen und eine Instanz anlegen. Nur eine Manager-Instanz pro physischem Display betreiben.
 5. Die vorhandene Extended-Instanz (Kanal 3) auswählen. Änderungen übernehmen. Status muss „Konfiguration gültig“ sein. Die Automatik bleibt zunächst aus.
 
-Das Gerät muss funktionieren, wenn es mit HM_WriteValueDisplay direkt angesprochen wird. Die direkte Anzeigeübertragung wurde vorab an einem HM-Dis-EP-WM55 mit Firmware 1.2 bestätigt. Der Manager selbst wurde noch nicht auf einer realen Symcon-Installation ausgeführt.
+Das Gerät muss funktionieren, wenn es mit HM_WriteValueDisplay direkt angesprochen wird. Die direkte Anzeigeübertragung wurde vorab an einem HM-Dis-EP-WM55 mit Firmware 1.2 bestätigt. Manuelle Übertragungen und Seitenwechsel wurden auf einer realen Installation im Rahmen der vorherigen Testversionen erprobt. Die neue Funkschutzfunktion muss noch am Zielsystem geprüft werden.
 
 ## Firmware
 
@@ -72,9 +72,18 @@ Texte werden auf zwölf Zeichen gekürzt; Kürzung wird in der Textvorschau mark
 5. Aktivierte kurze Taster am Gerät testen (oben aktualisieren; unten blättern). Dieselbe Taste wiederholt benutzen.
 6. Firmwareoption prüfen. Eine konfigurierte Zeile entfernen oder als leer einstellen; Seite erneut senden; alte Zeile darf nicht stehen bleiben. Danach Zeile wiederherstellen.
 7. Eine vorhandene Raumtemperaturvariable hinzufügen, z. B. Seite 1 Zeile 1: „Ist: “ + Variable + Format „1 Nachkommastelle“ + „ C“. Drei Zeilen in einem Sendeschritt prüfen.
-8. Erst wenn die manuellen Tests bestanden sind, Automatik aktivieren und mit Mindeständerung 0,5 sowie zunächst kurzem Testintervall prüfen. Danach auf die gewünschte Dauer (z. B. 30 min) einstellen.
+8. Nach Prüfung des Funkschutzes die Automatik mit Mindeständerung 0,5 und zunächst 30 Minuten Mindestabstand testen. Duty Cycle und Sendeversuche beobachten; keine schnellen Testintervalle verwenden.
 
 Eine reine Textvorschau (keine grafische 1:1-Vorschau) und Debug-Ausgaben sind bereits enthalten. Keine Aktion in diesem Prototyp steuert einen Heizungsaktor. Die Anzeigeseiten lassen sich frei mit Variablen aus beliebigen Symcon-Instanzen konfigurieren.
+
+## Funkschutz (ab 0.1.3)
+
+- Standard: maximal 15 Sendeversuche des Managers in einem gleitenden Zeitfenster von 60 Minuten. Jeder Aufruf des Treibers zählt, unabhängig vom Ergebnis. Die Historie beginnt mit Installation dieser Version und bleibt über übliche Neustarts erhalten.
+- Optional eine vorhandene Integer- oder Float-Variable mit dem Duty Cycle der zuständigen CCU-Funkschnittstelle auswählen. Der Rohwert muss ein Prozentwert von 0 bis 100 sein (nicht 0 bis 1). Standard: Sperre ab 80 %, Freigabe erst unter 60 %. Eine nicht vorhandene, ungültige oder (bei aktivierter Altersprüfung) zu alte Quelle sperrt den Versand. Ohne ausgewählte Quelle wirkt ausschließlich das Stundenlimit.
+- Die Messwert-Altersprüfung ist standardmäßig deaktiviert (0 Minuten), da manche Quellen nur Änderungen melden. Bei regelmäßig aktualisierter Quelle ein passendes maximales Alter einstellen. Ohne Altersprüfung können stehengebliebene Messwerte nicht erkannt werden.
+- Die Sperre gilt für automatische Aktualisierung, Tastendrücke und erzwungene Übertragung. Bei einer Sperre werden keine Treiberaufrufe ausgeführt. Nur die aktuell gewählte Seite wird nach Freigabe mit den dann aktuellen Werten neu beurteilt. Identische bzw. bei Automatik nicht relevante Inhalte werden nicht gesendet. Ein vorgemerkter erzwungener Auftrag kann nach Freigabe gesendet werden.
+- Die Variablen „Sendeversuche letzte 60 Minuten“, „Funkschutz: Sendesperre“ und „Funkschutz: Status“ werden lokal alle 30 Sekunden und bei Sendeversuchen ausgewertet. Das Stundenlimit zählt keine Funktelegramme anderer Module, keine direkten Treiberaufrufe und keine möglichen internen Funkwiederholungen der CCU. Es ersetzt keine Duty-Cycle-Messung.
+- „Übernehmen“ verwirft einen vorgemerkten Auftrag. Zum ersten Test Automatik aus lassen; eine Testvariable auf 85 %, dann 70 %, dann 59 % setzen und die Sperre beobachten. Die tatsächliche CCU-Duty-Cycle-Quelle anschließend wieder auswählen. Keine absichtliche Erhöhung der realen Funkauslastung zum Testen.
 
 ## PHP-Funktionen
 
@@ -95,12 +104,14 @@ Die Sendefunktionen melden zunächst nur, dass der Auftrag vorgemerkt ist. Das E
 ## Stand der Prüfung
 
 - Bibliotheks- und Formularstruktur sowie JSON-Dateien lokal geprüft.
-- Keine reale Symcon/OpenCCU-Laufzeit in der Entwicklungsumgebung; Verhalten, PHP-Lint und Formulardarstellung müssen noch auf Zielsystem bzw. mit PHP-CLI verifiziert werden.
+- Keine reale Symcon/OpenCCU-Laufzeit in der Entwicklungsumgebung; Der neue Funkschutz, PHP-Lint und Formulardarstellung müssen noch auf Zielsystem bzw. mit PHP-CLI verifiziert werden.
 - Verwendete API: https://github.com/Nall-chan/HomematicExtended/blob/master/ePaperStatusAnzeige/README.md
 - Symcon SDK: https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/
 
 
 ## Änderungsverlauf
+
+- 0.1.3: Optionaler Duty-Cycle-Funkschutz mit Hysterese, gleitendem Stundenlimit für alle Sendeversuche, lokaler Statusdiagnose und aufgeschobener Anzeigeübertragung. Automatik standardmäßig deaktiviert.
 
 - 0.1.2: Konfigurierbare Wartezeit nach physischem Tastendruck, um Übertragungsfehler direkt nach Tastentelegrammen zu reduzieren. Test am Zielgerät erforderlich.
 - 0.1.1: ePaper-Instanz anhand der Modul-GUID identifizieren (statt des Modulnamens). Auswahl auf passende Instanzen beschränkt; Funktionsaufruf erst bei der Übertragung prüfen.
